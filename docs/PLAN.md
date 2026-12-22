@@ -54,7 +54,8 @@ Minutes.swiftpm/
   Sync/            MCPSyncClient.swift
   Views/           TimetableView.swift  RecordingView.swift  MinutesView.swift  SearchView.swift  SettingsView.swift
 server/
-  src/index.ts     wrangler.toml  schema.sql
+  src/             index.ts  mcp.ts  api.ts  store.ts  auth.ts  consent.ts  model.ts  env.ts
+  test/e2e.mjs     wrangler.jsonc  schema.sql  README.md
 ```
 
 ### 同期
