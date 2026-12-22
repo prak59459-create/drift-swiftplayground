@@ -16,7 +16,7 @@
 ### v1.1 以降
 - 宿題一覧、カレンダー登録、締切通知、アプリロック、PDF / Markdown 出力
 - バックアップと機種変更の移行、お気に入り、手書き、PDF 読み込み
-- 写真と文字認識、同期、共有、MCP クライアント機能
+- 写真と文字認識、端末間の同期、共有、MCP クライアント機能
 
 ## 2. 技術選定
 
@@ -28,15 +28,13 @@
 | 話者区別 | v1 は手動で切り替え | 自動判定は後で検討 |
 | 要約 (端末内) | LFM2.5-1.2B (Thinking と JP を比較) | メモリ約 1GB |
 | 要約 (クラウド) | OpenAI API (任意、有料) | 利用者自身のキーをキーチェーンに保存 |
-| MCP サーバー | Cloudflare Workers + D1 + OAuth | Streamable HTTP |
+| MCP サーバー | Cloudflare Workers + D1 + OAuth | Streamable HTTP、無料枠 |
 | 検索 | 端末内の全文検索 | |
 
 ## 3. 制約と判断が必要な点
 
 1. **バックグラウンド録音**: Swift Playgrounds の画面からは Background Modes を設定できない。Mac で `Package.swift` に Info.plist を追加して試し、動かなければ Xcode でビルドする。無料の Apple ID で Xcode から入れたアプリは 7 日で期限が切れる。
-2. **MCP**: iPad のアプリは閉じている間サーバーになれない。ChatGPT と Claude の接続はインターネット上のサーバーが前提。
-   - A (推奨): テキストだけを Cloudflare に送る。「端末内だけに保存」「同じ Wi-Fi だけ」の条件は外れる。音声は送らない。
-   - B: 同じ Wi-Fi の Mac をサーバーにする。Claude Desktop 向け。Mac の起動が必要。
+2. **MCP (決定: Cloudflare)**: iPad のアプリは閉じている間サーバーになれないため、テキストだけを Cloudflare に複製する。「端末内だけに保存」「同じ Wi-Fi だけ」の条件は外れる。音声は送らない。
 3. **Gemini API**: 規約上、利用は 18 歳以上で、18 歳未満が使う可能性のあるアプリには使えない。無料枠の内容は Google の改善に使われ、人が確認する場合がある。
 4. **OpenAI API**: 料金ページに文字起こし・要約向けの無料枠はない。予算 0 円なら端末内モデルのみ。
 5. **音質**: 端末を机の中や横に置くと「ほぼ正確」な文字起こしは難しい可能性がある。実測して置き方を決める。
@@ -58,6 +56,13 @@ Minutes.swiftpm/
 server/
   src/index.ts     wrangler.toml  schema.sql
 ```
+
+### 同期
+- 端末内の Markdown が正本。名前を伏せたテキストだけを送る
+- 保存時に送信し、起動時と復帰時に AI の作成・編集を取り込む。通信できない分は後で再送
+- 衝突したら両方を残す
+- AI の削除依頼は保留し、アプリで承認したら削除する
+- アプリの認証は端末ごとのトークン、AI の接続は OAuth。どちらもアプリから解除できる
 
 ### MCP ツール
 `list_minutes` `get_minutes` `search_minutes` `create_minutes` `update_minutes` `request_delete_minutes` (アプリで承認すると削除) `add_homework`
